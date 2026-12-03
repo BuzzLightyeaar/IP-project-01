@@ -7,7 +7,7 @@ import MovieCard from "@/components/movie/MovieCard";
 import Pagination from "@/components/movie/Pagination";
 import { api } from "@/lib/movie/api";
 import { btnCls, inputCls } from "@/lib/movie/ui";
-import type { MovieSummary, Paged } from "@/types/movie";
+import type { MovieListItem, Paged } from "@/types/movie";
 
 const PAGE_SIZE = 20;
 const EMPTY = {
@@ -26,7 +26,7 @@ export default function MovieListPage() {
   const { isAdmin } = useAuth();
   const [f, setF] = useState<Filters>(EMPTY);
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<Paged<MovieSummary> | null>(null);
+  const [data, setData] = useState<Paged<MovieListItem> | null>(null);
   const [error, setError] = useState("");
 
   function set<K extends keyof Filters>(k: K, v: string) {
@@ -54,7 +54,7 @@ export default function MovieListPage() {
       ).forEach((k) => {
         if (f[k]) p.set(k, f[k]);
       });
-      api<Paged<MovieSummary>>(`/movies?${p}`)
+      api<Paged<MovieListItem>>(`/movies?${p}`)
         .then((d) => {
           setData(d);
           setError("");
