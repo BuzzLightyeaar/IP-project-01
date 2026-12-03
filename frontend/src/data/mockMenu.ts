@@ -29,4 +29,11 @@ export const mockMenu: MenuItem[] = [
     count: 0,
     href: "/users",
   },
+  {
+    id: 5,
+    title: "Кино сан",
+    description: "Кино сангийн мэдээллийг удирдах",
+    count: 100,
+    href: "/movies",
+  },
 ];
