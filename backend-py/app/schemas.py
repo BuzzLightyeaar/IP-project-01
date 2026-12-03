@@ -1,7 +1,13 @@
 from datetime import date
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator 
+import re
+from pydantic import field_validator
+
+YT_RE = re.compile(
+    r"^https?://(www\.|m\.)?(youtube\.com/(watch\?.*v=|embed/|shorts/)|youtu\.be/)[\w-]{11}"
+)
 
 
 class RegisterIn(BaseModel):
@@ -70,6 +76,18 @@ class MovieIn(BaseModel):
     directors: list[str] = []
     producers: list[str] = []
     writers: list[str] = []
+    genre_ids: list[str] = []
+    trailer_url: str | None = None
+
+    @field_validator("trailer_url")
+    @classmethod
+    def check_trailer(cls, v):
+        v = (v or "").strip()
+        if not v:
+            return None
+        if not YT_RE.match(v):
+            raise ValueError("YouTube холбоос буруу байна")
+        return v
 
 
 class RatingIn(BaseModel):

@@ -27,6 +27,10 @@ WHERE ($q = '' OR toLower(m.title) CONTAINS toLower($q))
   AND ($director = '' OR EXISTS { MATCH (d:Person)-[:DIRECTED]->(m) WHERE toLower(d.name) CONTAINS toLower($director) })
   AND ($producer = '' OR EXISTS { MATCH (d:Person)-[:PRODUCED]->(m) WHERE toLower(d.name) CONTAINS toLower($producer) })
   AND ($writer = ''   OR EXISTS { MATCH (d:Person)-[:WROTE]->(m)    WHERE toLower(d.name) CONTAINS toLower($writer) })
+  AND (size($genre_ids) = 0 OR (
+        ($genre_mode = 'all' AND all(gid IN $genre_ids WHERE EXISTS { MATCH (m)-[:HAS_GENRE]->(:Genre {id: gid}) }))
+     OR ($genre_mode = 'any' AND any(gid IN $genre_ids WHERE EXISTS { MATCH (m)-[:HAS_GENRE]->(:Genre {id: gid}) }))
+  ))
 WITH m, [(:User)-[rv:REVIEWED]->(m) | rv.rating] AS ratings
 WITH m, ratings,
      CASE WHEN size(ratings) = 0 THEN null
@@ -36,12 +40,13 @@ WHERE $min_user IS NULL OR coalesce(avg_rating, 0) >= $min_user
 
 DETAIL_QUERY = f"""
 MATCH (m:Movie {{id:$id}})
-RETURN m{{.id, .title, .released, .tagline, .imdb_rating,
+RETURN m{{.id, .title, .released, .tagline, .imdb_rating,.trailer_url,
   pictures:  [(m)-[:HAS_PICTURE]->(p:MoviePicture) | p{{.id, .url, .is_main}}],
   cast:      [(a:Person)-[r:ACTED_IN]->(m) | a{{{PERSON}, roles: coalesce(r.roles, [])}}],
   directors: [(d:Person)-[:DIRECTED]->(m) | d{{{PERSON}}}],
   producers: [(d:Person)-[:PRODUCED]->(m) | d{{{PERSON}}}],
   writers:   [(d:Person)-[:WROTE]->(m) | d{{{PERSON}}}],
+  genres:    [(m)-[:HAS_GENRE]->(g:Genre) | g{{.id, .name}}],
   reviews:   [(u:User)-[rv:REVIEWED]->(m) |
               {{user_id: u.id, user: u.display_name, rating: rv.rating, comment: rv.summary}}]
 }} AS movie
@@ -81,11 +86,15 @@ def list_movies(
     sort: str = "imdb_desc",
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
+    genres: str = "",   
+    genre_mode: str = "all",
 ):
     params = dict(
         q=q.strip(), actor=actor.strip(), director=director.strip(),
         producer=producer.strip(), writer=writer.strip(),
         min_imdb=min_imdb, min_user=min_user,
+        genre_ids=[g for g in genres.split(",") if g],
+        genre_mode="any" if genre_mode == "any" else "all",
     )
     order = SORTS.get(sort, SORTS["imdb_desc"])  # whitelist
 
@@ -98,6 +107,7 @@ def list_movies(
         SKIP $skip LIMIT $limit
         RETURN m{{.id, .title, .released, .tagline, .imdb_rating,
           pictures:  [(m)-[:HAS_PICTURE]->(p:MoviePicture) | p{{.id, .url, .is_main}}],
+          genres:    [(m)-[:HAS_GENRE]->(g:Genre) | g{{.id, .name}}],
           directors: [(d:Person)-[:DIRECTED]->(m) | d.name],
           producers: [(d:Person)-[:PRODUCED]->(m) | d.name],
           writers:   [(d:Person)-[:WROTE]->(m) | d.name],
@@ -125,12 +135,14 @@ def _save(tx, movie_id: str, body: MovieIn):
     tx.run(
         """
         MERGE (m:Movie {id:$id})
-        SET m.title=$title, m.released=$released, m.tagline=$tagline, m.imdb_rating=$imdb
+        SET m.title=$title, m.released=$released, m.tagline=$tagline,
+            m.imdb_rating=$imdb, m.trailer_url=$trailer
         """,
         id=movie_id,
         title=body.title.strip(),
         released=body.released,
         tagline=(body.tagline or "").strip() or None,
+        trailer=body.trailer_url,
         imdb=body.imdb_rating,
     )
     # зураг болон холбоосуудыг шинэчилж дахин үүсгэнэ
@@ -145,7 +157,17 @@ def _save(tx, movie_id: str, body: MovieIn):
         """,
         id=movie_id,
     )
-
+    tx.run("MATCH (:Movie {id:$id})-[r:HAS_GENRE]->(:Genre) DELETE r", id=movie_id)
+    if body.genre_ids:
+        tx.run(
+            """
+            MATCH (m:Movie {id:$id})
+            UNWIND $gids AS gid
+            MATCH (g:Genre {id: gid})
+            MERGE (m)-[:HAS_GENRE]->(g)
+            """,
+            id=movie_id, gids=list(dict.fromkeys(body.genre_ids)),
+        )
     pics = [p.model_dump() for p in body.pictures]
     if pics:
         main_idx = next((i for i, p in enumerate(pics) if p["is_main"]), 0)

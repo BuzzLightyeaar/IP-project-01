@@ -42,6 +42,8 @@ export interface MovieSummary {
   released: number;
   tagline?: string | null;
   imdb_rating?: number | null;
+  trailer_url?: string | null;
+  genres?: Genre[];
   pictures: MoviePicture[];
   avg_rating: number | null;
   rating_count: number;
@@ -81,4 +83,10 @@ export interface MovieListItem extends MovieSummary {
   producers: string[];
   writers: string[];
   cast: { actor: string; actor_id: string; roles: string[] }[];
+}
+
+export interface Genre {
+  id: string;
+  name: string;
+  movie_count?: number;
 }

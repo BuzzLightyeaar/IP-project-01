@@ -2,13 +2,14 @@ import Link from "next/link";
 import type { MovieListItem } from "@/types/movie";
 import { mainPicture } from "@/lib/movie/utils";
 import { RatingBadge } from "./Rating";
+import GenreTags from "./GenreTags";
 
 const join = (a: string[]) => (a.length ? a.join(", ") : "—");
 
 export default function MovieCard({ movie }: { movie: MovieListItem }) {
   const pic = mainPicture(movie.pictures);
   return (
-    <div className="group flex gap-4 border-b border-stone-200 py-4 dark:border-stone-800">
+    <div className="group mb-4 flex gap-4 overflow-hidden rounded-2xl border border-stone-200 bg-stone-100 p-4 shadow-sm transition-shadow hover:shadow-md dark:border-stone-800 dark:bg-stone-900">
       <Link
         href={`/movie/${movie.id}`}
         className="h-36 w-24 shrink-0 overflow-hidden rounded bg-stone-200 dark:bg-stone-800"
@@ -36,6 +37,9 @@ export default function MovieCard({ movie }: { movie: MovieListItem }) {
             </span>
           </Link>
         </h2>
+        <div className="mt-1">
+          <GenreTags genres={movie.genres} />
+        </div>
 
         {movie.tagline && (
           <p className="mt-1 line-clamp-2 text-sm italic text-stone-600 dark:text-stone-400">

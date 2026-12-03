@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import config, db
-from .routers import auth, movies, persons, users
+from .routers import auth, movies, persons, users ,genres
 
 
 @asynccontextmanager
@@ -35,6 +35,7 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(persons.router)
 app.include_router(movies.router)
+app.include_router(genres.router)
 
 
 @app.get("/")

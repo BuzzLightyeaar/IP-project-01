@@ -18,14 +18,18 @@ function Section({ title, films }: { title: string; films: Film[] }) {
     <section className="mt-6">
       <h2 className="mb-2 font-semibold">{title}</h2>
       <ul className="space-y-1 text-sm">
-        {[...films].sort((a, b) => b.released - a.released).map((m) => (
-          <li key={m.id}>
-            <Link href={`/movie/${m.id}`} className="hover:text-amber-600">
-              {m.title} ({m.released})
-            </Link>
-            {m.roles && m.roles.length > 0 && <span className="text-stone-500"> — {m.roles.join(", ")}</span>}
-          </li>
-        ))}
+        {[...films]
+          .sort((a, b) => b.released - a.released)
+          .map((m) => (
+            <li key={m.id}>
+              <Link href={`/movie/${m.id}`} className="hover:text-amber-600">
+                {m.title} ({m.released})
+              </Link>
+              {m.roles && m.roles.length > 0 && (
+                <span className="text-stone-500"> — {m.roles.join(", ")}</span>
+              )}
+            </li>
+          ))}
       </ul>
     </section>
   );
@@ -39,7 +43,9 @@ export default function PersonDetailPage() {
   const [error, setError] = useState("");
 
   const load = useCallback(() => {
-    api<PersonDetail>(`/persons/${id}`).then(setP).catch((e) => setError(e.message));
+    api<PersonDetail>(`/persons/${id}`)
+      .then(setP)
+      .catch((e) => setError(e.message));
   }, [id]);
   useEffect(load, [load]);
 
@@ -52,14 +58,21 @@ export default function PersonDetailPage() {
         <div className="h-40 w-32 shrink-0 overflow-hidden rounded bg-stone-200 dark:bg-stone-800">
           {p.picture_url && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.picture_url} alt={p.name} className="h-full w-full object-cover" />
+            <img
+              src={p.picture_url}
+              alt={p.name}
+              className="h-full w-full object-cover"
+            />
           )}
         </div>
         <div>
           <h1 className="text-2xl font-semibold">{p.name}</h1>
           <p className="mt-1 text-stone-500">Төрсөн: {fmtBorn(p)}</p>
           {isAdmin && (
-            <button className={`${btnGhostCls} mt-4`} onClick={() => setEditing((v) => !v)}>
+            <button
+              className={`${btnGhostCls} mt-4`}
+              onClick={() => setEditing((v) => !v)}
+            >
               {editing ? "Болих" : "Засах"}
             </button>
           )}

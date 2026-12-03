@@ -8,6 +8,7 @@ import Pagination from "@/components/movie/Pagination";
 import { api } from "@/lib/movie/api";
 import { btnCls, inputCls } from "@/lib/movie/ui";
 import type { MovieListItem, Paged } from "@/types/movie";
+import GenrePicker from "@/components/movie/GenrePicker";
 
 const PAGE_SIZE = 20;
 const EMPTY = {
@@ -28,6 +29,8 @@ export default function MovieListPage() {
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Paged<MovieListItem> | null>(null);
   const [error, setError] = useState("");
+  const [genreIds, setGenreIds] = useState<string[]>([]);
+  const [genreMode, setGenreMode] = useState<"all" | "any">("all");
 
   function set<K extends keyof Filters>(k: K, v: string) {
     setF((s) => ({ ...s, [k]: v }));
@@ -41,6 +44,10 @@ export default function MovieListPage() {
         page_size: String(PAGE_SIZE),
         sort: f.sort,
       });
+      if (genreIds.length) {
+        p.set("genres", genreIds.join(","));
+        p.set("genre_mode", genreMode);
+      }
       (
         [
           "q",
@@ -62,7 +69,7 @@ export default function MovieListPage() {
         .catch((e) => setError(e.message));
     }, 250);
     return () => clearTimeout(t);
-  }, [f, page]);
+  }, [f, page, genreIds, genreMode]);
 
   return (
     <div>
@@ -137,6 +144,29 @@ export default function MovieListPage() {
           <option value="released_desc">Шинэ кино эхэнд</option>
           <option value="title">Нэрээр (А-Я)</option>
         </select>
+      </div>
+      <div className="mb-6">
+        <div className="mb-2 items-center gap-3 text-sm">
+          <span className="text-stone-500">Төрөл:</span>
+          <select
+            className={inputCls}
+            value={genreMode}
+            onChange={(e) => {
+              setGenreMode(e.target.value as "all" | "any");
+              setPage(1);
+            }}
+          >
+            <option value="all">Бүгдийг нь агуулсан</option>
+            <option value="any">Аль нэгийг нь агуулсан</option>
+          </select>
+        </div>
+        <GenrePicker
+          value={genreIds}
+          onChange={(ids) => {
+            setGenreIds(ids);
+            setPage(1);
+          }}
+        />
       </div>
       <button
         className={`${btnCls} mb-6`}
