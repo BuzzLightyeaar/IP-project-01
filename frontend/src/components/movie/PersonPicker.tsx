@@ -8,6 +8,8 @@ import type { PersonLite } from "@/types/movie";
 import PersonForm from "./PersonForm";
 import PersonThumb from "./PersonThumb";
 
+type Paged<T> = { items: T[]; total: number; page: number; page_size: number };
+
 /** Бүртгэлтэй хүмүүсээс хайж сонгоно. Байхгүй бол шууд шинээр бүртгэнэ. */
 export default function PersonPicker({
   placeholder = "Нэрээр хайж сонгох",
@@ -28,7 +30,9 @@ export default function PersonPicker({
       return;
     }
     const t = setTimeout(() => {
-      api<PersonLite[]>(`/persons?q=${encodeURIComponent(q)}&limit=8`).then(setResults).catch(() => {});
+      api<Paged<PersonLite>>(`/persons?q=${encodeURIComponent(q)}&page_size=8`)
+        .then((res) => setResults(Array.isArray(res) ? res : (res.items ?? [])))
+        .catch(() => {});
     }, 200);
     return () => clearTimeout(t);
   }, [q]);
@@ -38,8 +42,17 @@ export default function PersonPicker({
   return (
     <div className="space-y-2">
       <div className="flex gap-2">
-        <input className={inputCls} placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} />
-        <button type="button" className={`${btnGhostCls} shrink-0`} onClick={() => setCreating((v) => !v)}>
+        <input
+          className={inputCls}
+          placeholder={placeholder}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <button
+          type="button"
+          className={`${btnGhostCls} shrink-0`}
+          onClick={() => setCreating((v) => !v)}
+        >
           {creating ? "Хаах" : "Шинээр бүртгэх"}
         </button>
       </div>
@@ -58,14 +71,18 @@ export default function PersonPicker({
               >
                 <PersonThumb p={p} size={32} />
                 <span className="text-sm">{p.name}</span>
-                <span className="ml-auto text-xs text-stone-500">{fmtBorn(p)}</span>
+                <span className="ml-auto text-xs text-stone-500">
+                  {fmtBorn(p)}
+                </span>
               </button>
             </li>
           ))}
         </ul>
       )}
       {q.trim() && shown.length === 0 && !creating && (
-        <p className="text-sm text-stone-500">Олдсонгүй. «Шинээр бүртгэх» товчоор нэмнэ үү.</p>
+        <p className="text-sm text-stone-500">
+          Олдсонгүй. «Шинээр бүртгэх» товчоор нэмнэ үү.
+        </p>
       )}
 
       {creating && (
@@ -74,7 +91,10 @@ export default function PersonPicker({
             submitLabel="Бүртгээд нэмэх"
             initial={{ id: "", name: q }}
             onSubmit={async (body) => {
-              const created = await api<PersonLite>("/persons", { method: "POST", json: body });
+              const created = await api<PersonLite>("/persons", {
+                method: "POST",
+                json: body,
+              });
               onPick(created);
               setCreating(false);
               setQ("");
